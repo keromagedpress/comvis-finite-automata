@@ -1,0 +1,261 @@
+ComVis Finite Automata - Python implementation (CS311 project)
+
+======================================================================
+DFA loaded from examples/figure3_dfa.json
+======================================================================
+state     a         b         c         
+-> Q1     Q2        -         -         
+   Q2     -         Q3        -         
+   Q3     -         Q3        Q4        
+  *Q4     -         -         -         
+(-> start state, * accepting state, - no transition)
+
+Input string: abbbc
+Step 1: state Q1, reading 'a'
+  The sign 'a' is accepted -> go to Q2
+Step 2: state Q2, reading 'b'
+  The sign 'b' is accepted -> go to Q3
+Step 3: state Q3, reading 'b'
+  The sign 'b' is accepted -> go to Q3
+Step 4: state Q3, reading 'b'
+  The sign 'b' is accepted -> go to Q3
+Step 5: state Q3, reading 'c'
+  The sign 'c' is accepted -> go to Q4
+Q4 is a final state! The input string abbbc is ACCEPTED.
+
+Input string: abc
+Step 1: state Q1, reading 'a'
+  The sign 'a' is accepted -> go to Q2
+Step 2: state Q2, reading 'b'
+  The sign 'b' is accepted -> go to Q3
+Step 3: state Q3, reading 'c'
+  The sign 'c' is accepted -> go to Q4
+Q4 is a final state! The input string abc is ACCEPTED.
+
+Input string: abca
+Step 1: state Q1, reading 'a'
+  The sign 'a' is accepted -> go to Q2
+Step 2: state Q2, reading 'b'
+  The sign 'b' is accepted -> go to Q3
+Step 3: state Q3, reading 'c'
+  The sign 'c' is accepted -> go to Q4
+Step 4: state Q4, reading 'a'
+  No transition from Q4 on 'a'.
+The input string abca is REJECTED.
+
+======================================================================
+Regular expression: ab(a|b)*b
+======================================================================
+With explicit concatenation: a . b . ( a | b ) * . b
+Postfix (reverse Polish):    a b . a b | * . b .
+
+======================================================================
+Thompson's construction, step by step (regex -> NFA)
+======================================================================
+Step 1: concatenation -> NFA for ab   (start 0, end 3)
+    0 --a--> 1
+    1 --ε--> 2
+    2 --b--> 3
+Step 2: union -> NFA for a|b   (start 8, end 9)
+    4 --a--> 5
+    5 --ε--> 9
+    6 --b--> 7
+    7 --ε--> 9
+    8 --ε--> 4
+    8 --ε--> 6
+Step 3: star -> NFA for (a|b)*   (start 10, end 11)
+    4 --a--> 5
+    5 --ε--> 9
+    6 --b--> 7
+    7 --ε--> 9
+    8 --ε--> 4
+    8 --ε--> 6
+    9 --ε--> 8
+    9 --ε--> 11
+    10 --ε--> 8
+    10 --ε--> 11
+Step 4: concatenation -> NFA for ab(a|b)*   (start 0, end 11)
+    0 --a--> 1
+    1 --ε--> 2
+    2 --b--> 3
+    3 --ε--> 10
+    4 --a--> 5
+    5 --ε--> 9
+    6 --b--> 7
+    7 --ε--> 9
+    8 --ε--> 4
+    8 --ε--> 6
+    9 --ε--> 8
+    9 --ε--> 11
+    10 --ε--> 8
+    10 --ε--> 11
+Step 5: concatenation -> NFA for ab(a|b)*b   (start 0, end 13)
+    0 --a--> 1
+    1 --ε--> 2
+    2 --b--> 3
+    3 --ε--> 10
+    4 --a--> 5
+    5 --ε--> 9
+    6 --b--> 7
+    7 --ε--> 9
+    8 --ε--> 4
+    8 --ε--> 6
+    9 --ε--> 8
+    9 --ε--> 11
+    10 --ε--> 8
+    10 --ε--> 11
+    11 --ε--> 12
+    12 --b--> 13
+
+Final NFA transition table:
+state       a           b           ε           
+-> 0        {1}         -           -           
+   1        -           -           {2}         
+   2        -           {3}         -           
+   3        -           -           {10}        
+   4        {5}         -           -           
+   5        -           -           {9}         
+   6        -           {7}         -           
+   7        -           -           {9}         
+   8        -           -           {4, 6}      
+   9        -           -           {8, 11}     
+   10       -           -           {8, 11}     
+   11       -           -           {12}        
+   12       -           {13}        -           
+  *13       -           -           -           
+(-> start state, * accepting state, - no transition)
+
+======================================================================
+Syntax tree of (regex)#  with nullable / firstpos / lastpos
+======================================================================
+• (concat)   nullable=False  firstpos=[1]  lastpos=[6]
+    • (concat)   nullable=False  firstpos=[1]  lastpos=[5]
+        • (concat)   nullable=False  firstpos=[1]  lastpos=[2, 3, 4]
+            • (concat)   nullable=False  firstpos=[1]  lastpos=[2]
+                a  [pos 1]   nullable=False  firstpos=[1]  lastpos=[1]
+                b  [pos 2]   nullable=False  firstpos=[2]  lastpos=[2]
+            * (star)   nullable=True  firstpos=[3, 4]  lastpos=[3, 4]
+                | (or)   nullable=False  firstpos=[3, 4]  lastpos=[3, 4]
+                    a  [pos 3]   nullable=False  firstpos=[3]  lastpos=[3]
+                    b  [pos 4]   nullable=False  firstpos=[4]  lastpos=[4]
+        b  [pos 5]   nullable=False  firstpos=[5]  lastpos=[5]
+    #  [pos 6]   nullable=False  firstpos=[6]  lastpos=[6]
+
+followpos table:
+position  symbol  followpos
+1         a       {2}
+2         b       {3, 4, 5}
+3         a       {3, 4, 5}
+4         b       {3, 4, 5}
+5         b       {6}
+6         #       -
+
+Dstates algorithm:
+  s0 = firstpos(root) = [1] -> state A
+  new state B = [2]
+  Dtran[A, a] = B
+  new state C = [3, 4, 5]
+  Dtran[B, b] = C
+  Dtran[C, a] = C
+  new state D = [3, 4, 5, 6]
+  Dtran[C, b] = D
+  Dtran[D, a] = C
+  Dtran[D, b] = D
+
+DFA states = sets of positions:
+  A = [1]
+  B = [2]
+  C = [3, 4, 5]
+  D = [3, 4, 5, 6]  (accepting, contains #)
+
+DFA transition table:
+state     a         b         
+-> A      B         -         
+   B      -         C         
+   C      C         D         
+  *D      C         D         
+(-> start state, * accepting state, - no transition)
+
+(Check: the subset construction on the Thompson NFA gives a DFA with 5 states; the direct method gives 4.)
+
+======================================================================
+Simulation of 'abb'
+======================================================================
+DFA (direct method):
+  Input string: abb
+  Step 1: state A, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 2: state B, reading 'b'
+    The sign 'b' is accepted -> go to C
+  Step 3: state C, reading 'b'
+    The sign 'b' is accepted -> go to D
+  D is a final state! The input string abb is ACCEPTED.
+NFA (Thompson):
+  Input string: abb
+  Start: ε-closure({0}) = {0}
+  Step 1: read 'a': {0} -> {1, 2}
+  Step 2: read 'b': {1, 2} -> {3, 4, 6, 8, 10, 11, 12}
+  Step 3: read 'b': {3, 4, 6, 8, 10, 11, 12} -> {4, 6, 7, 8, 9, 11, 12, 13}
+  Final states reached: {13}. ACCEPTED.
+Both agree: YES
+
+======================================================================
+Simulation of 'abbab'
+======================================================================
+DFA (direct method):
+  Input string: abbab
+  Step 1: state A, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 2: state B, reading 'b'
+    The sign 'b' is accepted -> go to C
+  Step 3: state C, reading 'b'
+    The sign 'b' is accepted -> go to D
+  Step 4: state D, reading 'a'
+    The sign 'a' is accepted -> go to C
+  Step 5: state C, reading 'b'
+    The sign 'b' is accepted -> go to D
+  D is a final state! The input string abbab is ACCEPTED.
+NFA (Thompson):
+  Input string: abbab
+  Start: ε-closure({0}) = {0}
+  Step 1: read 'a': {0} -> {1, 2}
+  Step 2: read 'b': {1, 2} -> {3, 4, 6, 8, 10, 11, 12}
+  Step 3: read 'b': {3, 4, 6, 8, 10, 11, 12} -> {4, 6, 7, 8, 9, 11, 12, 13}
+  Step 4: read 'a': {4, 6, 7, 8, 9, 11, 12, 13} -> {4, 5, 6, 8, 9, 11, 12}
+  Step 5: read 'b': {4, 5, 6, 8, 9, 11, 12} -> {4, 6, 7, 8, 9, 11, 12, 13}
+  Final states reached: {13}. ACCEPTED.
+Both agree: YES
+
+======================================================================
+Simulation of 'ab'
+======================================================================
+DFA (direct method):
+  Input string: ab
+  Step 1: state A, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 2: state B, reading 'b'
+    The sign 'b' is accepted -> go to C
+  C is not a final state. The input string ab is REJECTED.
+NFA (Thompson):
+  Input string: ab
+  Start: ε-closure({0}) = {0}
+  Step 1: read 'a': {0} -> {1, 2}
+  Step 2: read 'b': {1, 2} -> {3, 4, 6, 8, 10, 11, 12}
+  No final state reached. REJECTED.
+Both agree: YES
+
+======================================================================
+Simulation of 'ba'
+======================================================================
+DFA (direct method):
+  Input string: ba
+  Step 1: state A, reading 'b'
+    No transition from A on 'b'.
+  The input string ba is REJECTED.
+NFA (Thompson):
+  Input string: ba
+  Start: ε-closure({0}) = {0}
+  Step 1: read 'b': {0} -> {}
+    No possible states left.
+  No final state reached. REJECTED.
+Both agree: YES

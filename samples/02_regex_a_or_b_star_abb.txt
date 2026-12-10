@@ -1,0 +1,233 @@
+
+======================================================================
+Regular expression: (a|b)*abb
+======================================================================
+With explicit concatenation: ( a | b ) * . a . b . b
+Postfix (reverse Polish):    a b | * a . b . b .
+
+======================================================================
+Thompson's construction, step by step (regex -> NFA)
+======================================================================
+Step 1: union -> NFA for a|b   (start 4, end 5)
+    0 --a--> 1
+    1 --ε--> 5
+    2 --b--> 3
+    3 --ε--> 5
+    4 --ε--> 0
+    4 --ε--> 2
+Step 2: star -> NFA for (a|b)*   (start 6, end 7)
+    0 --a--> 1
+    1 --ε--> 5
+    2 --b--> 3
+    3 --ε--> 5
+    4 --ε--> 0
+    4 --ε--> 2
+    5 --ε--> 4
+    5 --ε--> 7
+    6 --ε--> 4
+    6 --ε--> 7
+Step 3: concatenation -> NFA for (a|b)*a   (start 6, end 9)
+    0 --a--> 1
+    1 --ε--> 5
+    2 --b--> 3
+    3 --ε--> 5
+    4 --ε--> 0
+    4 --ε--> 2
+    5 --ε--> 4
+    5 --ε--> 7
+    6 --ε--> 4
+    6 --ε--> 7
+    7 --ε--> 8
+    8 --a--> 9
+Step 4: concatenation -> NFA for (a|b)*ab   (start 6, end 11)
+    0 --a--> 1
+    1 --ε--> 5
+    2 --b--> 3
+    3 --ε--> 5
+    4 --ε--> 0
+    4 --ε--> 2
+    5 --ε--> 4
+    5 --ε--> 7
+    6 --ε--> 4
+    6 --ε--> 7
+    7 --ε--> 8
+    8 --a--> 9
+    9 --ε--> 10
+    10 --b--> 11
+Step 5: concatenation -> NFA for (a|b)*abb   (start 6, end 13)
+    0 --a--> 1
+    1 --ε--> 5
+    2 --b--> 3
+    3 --ε--> 5
+    4 --ε--> 0
+    4 --ε--> 2
+    5 --ε--> 4
+    5 --ε--> 7
+    6 --ε--> 4
+    6 --ε--> 7
+    7 --ε--> 8
+    8 --a--> 9
+    9 --ε--> 10
+    10 --b--> 11
+    11 --ε--> 12
+    12 --b--> 13
+
+Final NFA transition table:
+state       a           b           ε           
+   0        {1}         -           -           
+   1        -           -           {5}         
+   2        -           {3}         -           
+   3        -           -           {5}         
+   4        -           -           {0, 2}      
+   5        -           -           {4, 7}      
+-> 6        -           -           {4, 7}      
+   7        -           -           {8}         
+   8        {9}         -           -           
+   9        -           -           {10}        
+   10       -           {11}        -           
+   11       -           -           {12}        
+   12       -           {13}        -           
+  *13       -           -           -           
+(-> start state, * accepting state, - no transition)
+
+======================================================================
+Syntax tree of (regex)#  with nullable / firstpos / lastpos
+======================================================================
+• (concat)   nullable=False  firstpos=[1, 2, 3]  lastpos=[6]
+    • (concat)   nullable=False  firstpos=[1, 2, 3]  lastpos=[5]
+        • (concat)   nullable=False  firstpos=[1, 2, 3]  lastpos=[4]
+            • (concat)   nullable=False  firstpos=[1, 2, 3]  lastpos=[3]
+                * (star)   nullable=True  firstpos=[1, 2]  lastpos=[1, 2]
+                    | (or)   nullable=False  firstpos=[1, 2]  lastpos=[1, 2]
+                        a  [pos 1]   nullable=False  firstpos=[1]  lastpos=[1]
+                        b  [pos 2]   nullable=False  firstpos=[2]  lastpos=[2]
+                a  [pos 3]   nullable=False  firstpos=[3]  lastpos=[3]
+            b  [pos 4]   nullable=False  firstpos=[4]  lastpos=[4]
+        b  [pos 5]   nullable=False  firstpos=[5]  lastpos=[5]
+    #  [pos 6]   nullable=False  firstpos=[6]  lastpos=[6]
+
+followpos table:
+position  symbol  followpos
+1         a       {1, 2, 3}
+2         b       {1, 2, 3}
+3         a       {4}
+4         b       {5}
+5         b       {6}
+6         #       -
+
+Dstates algorithm:
+  s0 = firstpos(root) = [1, 2, 3] -> state A
+  new state B = [1, 2, 3, 4]
+  Dtran[A, a] = B
+  Dtran[A, b] = A
+  Dtran[B, a] = B
+  new state C = [1, 2, 3, 5]
+  Dtran[B, b] = C
+  Dtran[C, a] = B
+  new state D = [1, 2, 3, 6]
+  Dtran[C, b] = D
+  Dtran[D, a] = B
+  Dtran[D, b] = A
+
+DFA states = sets of positions:
+  A = [1, 2, 3]
+  B = [1, 2, 3, 4]
+  C = [1, 2, 3, 5]
+  D = [1, 2, 3, 6]  (accepting, contains #)
+
+DFA transition table:
+state     a         b         
+-> A      B         A         
+   B      B         C         
+   C      B         D         
+  *D      B         A         
+(-> start state, * accepting state, - no transition)
+
+(Check: the subset construction on the Thompson NFA gives a DFA with 5 states; the direct method gives 4.)
+
+======================================================================
+Simulation of 'abb'
+======================================================================
+DFA (direct method):
+  Input string: abb
+  Step 1: state A, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 2: state B, reading 'b'
+    The sign 'b' is accepted -> go to C
+  Step 3: state C, reading 'b'
+    The sign 'b' is accepted -> go to D
+  D is a final state! The input string abb is ACCEPTED.
+NFA (Thompson):
+  Input string: abb
+  Start: ε-closure({6}) = {0, 2, 4, 6, 7, 8}
+  Step 1: read 'a': {0, 2, 4, 6, 7, 8} -> {0, 1, 2, 4, 5, 7, 8, 9, 10}
+  Step 2: read 'b': {0, 1, 2, 4, 5, 7, 8, 9, 10} -> {0, 2, 3, 4, 5, 7, 8, 11, 12}
+  Step 3: read 'b': {0, 2, 3, 4, 5, 7, 8, 11, 12} -> {0, 2, 3, 4, 5, 7, 8, 13}
+  Final states reached: {13}. ACCEPTED.
+Both agree: YES
+
+======================================================================
+Simulation of 'aabb'
+======================================================================
+DFA (direct method):
+  Input string: aabb
+  Step 1: state A, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 2: state B, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 3: state B, reading 'b'
+    The sign 'b' is accepted -> go to C
+  Step 4: state C, reading 'b'
+    The sign 'b' is accepted -> go to D
+  D is a final state! The input string aabb is ACCEPTED.
+NFA (Thompson):
+  Input string: aabb
+  Start: ε-closure({6}) = {0, 2, 4, 6, 7, 8}
+  Step 1: read 'a': {0, 2, 4, 6, 7, 8} -> {0, 1, 2, 4, 5, 7, 8, 9, 10}
+  Step 2: read 'a': {0, 1, 2, 4, 5, 7, 8, 9, 10} -> {0, 1, 2, 4, 5, 7, 8, 9, 10}
+  Step 3: read 'b': {0, 1, 2, 4, 5, 7, 8, 9, 10} -> {0, 2, 3, 4, 5, 7, 8, 11, 12}
+  Step 4: read 'b': {0, 2, 3, 4, 5, 7, 8, 11, 12} -> {0, 2, 3, 4, 5, 7, 8, 13}
+  Final states reached: {13}. ACCEPTED.
+Both agree: YES
+
+======================================================================
+Simulation of 'babb'
+======================================================================
+DFA (direct method):
+  Input string: babb
+  Step 1: state A, reading 'b'
+    The sign 'b' is accepted -> go to A
+  Step 2: state A, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 3: state B, reading 'b'
+    The sign 'b' is accepted -> go to C
+  Step 4: state C, reading 'b'
+    The sign 'b' is accepted -> go to D
+  D is a final state! The input string babb is ACCEPTED.
+NFA (Thompson):
+  Input string: babb
+  Start: ε-closure({6}) = {0, 2, 4, 6, 7, 8}
+  Step 1: read 'b': {0, 2, 4, 6, 7, 8} -> {0, 2, 3, 4, 5, 7, 8}
+  Step 2: read 'a': {0, 2, 3, 4, 5, 7, 8} -> {0, 1, 2, 4, 5, 7, 8, 9, 10}
+  Step 3: read 'b': {0, 1, 2, 4, 5, 7, 8, 9, 10} -> {0, 2, 3, 4, 5, 7, 8, 11, 12}
+  Step 4: read 'b': {0, 2, 3, 4, 5, 7, 8, 11, 12} -> {0, 2, 3, 4, 5, 7, 8, 13}
+  Final states reached: {13}. ACCEPTED.
+Both agree: YES
+
+======================================================================
+Simulation of 'ab'
+======================================================================
+DFA (direct method):
+  Input string: ab
+  Step 1: state A, reading 'a'
+    The sign 'a' is accepted -> go to B
+  Step 2: state B, reading 'b'
+    The sign 'b' is accepted -> go to C
+  C is not a final state. The input string ab is REJECTED.
+NFA (Thompson):
+  Input string: ab
+  Start: ε-closure({6}) = {0, 2, 4, 6, 7, 8}
+  Step 1: read 'a': {0, 2, 4, 6, 7, 8} -> {0, 1, 2, 4, 5, 7, 8, 9, 10}
+  Step 2: read 'b': {0, 1, 2, 4, 5, 7, 8, 9, 10} -> {0, 2, 3, 4, 5, 7, 8, 11, 12}
+  No final state reached. REJECTED.
+Both agree: YES

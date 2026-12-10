@@ -1,0 +1,18 @@
+test_all_algorithms (test_comvis.TestAgainstPythonRe.test_all_algorithms) ... ok
+test_double_star (test_comvis.TestAgainstPythonRe.test_double_star) ... ok
+test_epsilon (test_comvis.TestAgainstPythonRe.test_epsilon) ... ok
+test_direct_dfa_matches_figure7 (test_comvis.TestPaperExamples.test_direct_dfa_matches_figure7) ... ok
+test_figure3_automaton (test_comvis.TestPaperExamples.test_figure3_automaton) ... ok
+test_followpos_table (test_comvis.TestPaperExamples.test_followpos_table) ... ok
+test_thompson_steps_match_figure10 (test_comvis.TestPaperExamples.test_thompson_steps_match_figure10) ... ok
+test_explicit_concatenation (test_comvis.TestParser.test_explicit_concatenation) ... ok
+test_invalid_expressions (test_comvis.TestParser.test_invalid_expressions) ... ok
+test_postfix (test_comvis.TestParser.test_postfix) ... ok
+test_dfa_rejects_unknown_state (test_comvis.TestSimulationTrace.test_dfa_rejects_unknown_state) ... ok
+test_nfa_from_json (test_comvis.TestSimulationTrace.test_nfa_from_json) ... ok
+test_trace_mentions_every_step (test_comvis.TestSimulationTrace.test_trace_mentions_every_step) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.188s
+
+OK
