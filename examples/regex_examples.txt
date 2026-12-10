@@ -1,0 +1,7 @@
+# Regular expressions you can try with:  python main.py regex "<expression>" <strings...>
+ab(a|b)*b        abb abbab ab ba          # the paper's example (Figures 7, 8, 10, 11)
+(a|b)*abb        abb aabb babb ab         # classic textbook example
+a*b*             ε aaa bbb aab ba
+(0|1)*1          1 01 0110 10             # binary strings that end with 1
+(ab|ba)*         abba abab aab
+aε|b             a b ab                   # uses the empty string ε
